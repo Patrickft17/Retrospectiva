@@ -1,4 +1,4 @@
-const CACHE = "retrospectiva-v2";
+const CACHE = "retrospectiva-v3";
 const SHELL = [
   "./",
   "index.html",

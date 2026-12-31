@@ -340,7 +340,7 @@ h2{font-size:20px;font-weight:700;margin-bottom:12px}
       return authHeaders({"Range-Unit":"items",Range:from+"-"+(from+999)}).then(function(h){
         return fetch(CFG.url+"/rest/v1/"+table+"?select="+select+"&order="+order+".asc",{headers:h});
       }).then(function(r){
-        if(!r.ok)throw new Error("http"+r.status);
+        if(!r.ok){var er=new Error("http"+r.status);er.step="ler "+table;throw er}
         return r.json();
       }).then(function(rows){
         out=out.concat(rows);
@@ -388,6 +388,7 @@ h2{font-size:20px;font-weight:700;margin-bottom:12px}
           if(r.status===401&&st.session)st.session.exp=0;
           throw new Error("server");
         }
+        var er=new Error("http"+r.status);er.step="enviar "+op.t;throw er;
       }
       st.outbox.shift();
       if(op.t==="photo_del")dropBlob(op.photoId||op.id);
@@ -434,7 +435,10 @@ h2{font-size:20px;font-weight:700;margin-bottom:12px}
       lastError="";
     }).catch(function(e){
       if(e&&e.message==="nologin")return;
-      lastError=(e&&e.message==="server")?"Servidor indisponível. Vou tentar de novo.":"Sem conexão com o servidor.";
+      var m=(e&&e.message)||"";
+      if(m==="server")lastError="Servidor indisponível. Vou tentar de novo.";
+      else if(/^http/.test(m))lastError="Erro "+m.slice(4)+" ao "+(e.step||"sincronizar")+". Confira o setup.sql no Supabase.";
+      else lastError="Sem conexão com o servidor.";
     }).then(function(){
       syncing=false;render();
       cachePhotos();
