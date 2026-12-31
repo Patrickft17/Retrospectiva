@@ -690,7 +690,14 @@ h2{font-size:20px;font-weight:700;margin-bottom:12px}
       method:"POST",headers:{apikey:CFG.anonKey,"Content-Type":"application/json"},
       body:JSON.stringify({email:email,password:pass})
     }).then(function(r){return r.json().then(function(j){
-      if(!r.ok){$("loginErr").textContent="E-mail ou senha incorretos.";return}
+      if(!r.ok){
+        var code=(j&&(j.error_code||j.code))||"",msg=(j&&(j.msg||j.error_description||j.message))||"";
+        var txt="E-mail ou senha incorretos.";
+        if(code==="email_not_confirmed")txt="E-mail ainda não confirmado no Supabase (marque Auto Confirm User ao criar o usuário).";
+        else if(r.status===401||code==="no_api_key"||/api key/i.test(msg))txt="Chave anon incorreta no config.js (erro "+r.status+"). Confira se copiou a chave anon public inteira.";
+        else if(r.status===404||r.status>=500)txt="Não foi possível falar com o Supabase (erro "+r.status+"). Confira a Project URL no config.js.";
+        else if(code&&code!=="invalid_credentials")txt="Erro ao entrar: "+code+(msg?" - "+msg:"");
+        $("loginErr").textContent=txt;return}
       setSession(j);$("pass").value="";showView();render();sync();
     })}).catch(function(){
       $("loginErr").textContent="Sem conexão. Conecte-se à internet para entrar pela primeira vez.";
